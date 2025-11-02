@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Network Centrality Visualization</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+    #container {
+      margin: 0 auto;
+      max-width: 800px;
+    }
+    .network {
+      position: relative;
+      height: 400px;
+      margin: 20px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      overflow: hidden;
+      background-color: #f9f9f9;
+    }
+    .node {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: #6c757d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      transition: all 0.5s ease-in-out;
+    }
+    .link {
+      position: absolute;
+      height: 2px;
+      background-color: #adb5bd;
+      transform-origin: 0 0;
+      z-index: 0;
+    }
+    .controls {
+      margin: 20px 0;
+    }
+    button {
+      padding: 8px 16px;
+      margin: 0 5px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    h1 {
+      color: #343a40;
+    }
+    .description {
+      margin: 10px 0 30px;
+      color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <h1>Network Centrality Measures</h1>
+    <p class="description">Observe how different centrality measures highlight different important nodes in a network.</p>
+    
+    <div class="controls">
+      <button onclick="showCentrality('degree')">Degree Centrality</button>
+      <button onclick="showCentrality('betweenness')">Betweenness Centrality</button>
+      <button onclick="showCentrality('closeness')">Closeness Centrality</button>
+      <button onclick="showCentrality('eigenvector')">Eigenvector Centrality</button>
+    </div>
+    
+    <div id="info">
+      <h3>Select a centrality measure to visualize</h3>
+      <p id="description"></p>
+    </div>
+    
+    <div id="network" class="network"></div>
+  </div>
+
+  <script>
+    // Network data
+    const nodes = [
+      { id: 0, label: 'A', x: 400, y: 200 },
+      { id: 1, label: 'B', x: 300, y: 100 },
+      { id: 2, label: 'C', x: 500, y: 100 },
+      { id: 3, label: 'D', x: 200, y: 200 },
+      { id: 4, label: 'E', x: 600, y: 200 },
+      { id: 5, label: 'F', x: 250, y: 300 },
+      { id: 6, label: 'G', x: 350, y: 300 },
+      { id: 7, label: 'H', x: 450, y: 300 },
+      { id: 8, label: 'I', x: 550, y: 300 }
+    ];
+
+    const links = [
+      { source: 0, target: 1 },
+      { source: 0, target: 2 },
+      { source: 0, target: 6 },
+      { source: 0, target: 7 },
+      { source: 1, target: 3 },
+      { source: 2, target: 4 },
+      { source: 3, target: 5 },
+      { source: 4, target: 8 },
+      { source: 5, target: 6 },
+      { source: 7, target: 8 }
+    ];
+
+    // Centrality measures (pre-calculated for this example)
+    const centrality = {
+      degree: [4, 2, 2, 2, 2, 2, 2, 2, 2],
+      betweenness: [7, 1, 1, 1, 1, 1, 1, 1, 1],
+      closeness: [9, 5, 5, 3, 3, 3, 5, 5, 3],
+      eigenvector: [10, 4, 4, 2, 2, 2, 4, 4, 2]
+    };
+
+    const descriptions = {
+      degree: "Degree Centrality measures the number of direct connections each node has. Nodes with more connections are larger.",
+      betweenness: "Betweenness Centrality measures how often a node lies on the shortest path between other nodes. Nodes that bridge different parts of the network have higher values.",
+      closeness: "Closeness Centrality measures how close a node is to all other nodes in the network. Nodes with shorter average path lengths to all other nodes have higher values.",
+      eigenvector: "Eigenvector Centrality measures a node's influence based on the connections it has to other high-scoring nodes. It considers the importance of connections, not just quantity."
+    };
+
+    // Create network
+    function createNetwork() {
+      const networkDiv = document.getElementById('network');
+      
+      // Create links
+      links.forEach(link => {
+        const sourceNode = nodes[link.source];
+        const targetNode = nodes[link.target];
+        
+        const dx = targetNode.x - sourceNode.x;
+        const dy = targetNode.y - sourceNode.y;
+        const angle = Math.atan2(dy, dx);
+        const length = Math.sqrt(dx * dx + dy * dy);
+        
+        const linkElem = document.createElement('div');
+        linkElem.className = 'link';
+        linkElem.style.width = `${length}px`;
+        linkElem.style.left = `${sourceNode.x}px`;
+        linkElem.style.top = `${sourceNode.y}px`;
+        linkElem.style.transform = `rotate(${angle}rad)`;
+        
+        networkDiv.appendChild(linkElem);
+      });
+      
+      // Create nodes
+      nodes.forEach(node => {
+        const nodeElem = document.createElement('div');
+        nodeElem.className = 'node';
+        nodeElem.id = `node-${node.id}`;
+        nodeElem.style.left = `${node.x - 15}px`;
+        nodeElem.style.top = `${node.y - 15}px`;
+        nodeElem.textContent = node.label;
+        
+        networkDiv.appendChild(nodeElem);
+      });
+    }
+
+    // Show selected centrality
+    function showCentrality(type) {
+      document.getElementById('description').textContent = descriptions[type];
+      
+      // Find max value for scaling
+      const maxValue = Math.max(...centrality[type]);
+      
+      // Update node sizes
+      nodes.forEach((node, i) => {
+        const nodeElem = document.getElementById(`node-${node.id}`);
+        const value = centrality[type][i];
+        const size = 20 + (value / maxValue) * 30;
+        
+        nodeElem.style.width = `${size}px`;
+        nodeElem.style.height = `${size}px`;
+        nodeElem.style.left = `${node.x - size/2}px`;
+        nodeElem.style.top = `${node.y - size/2}px`;
+        
+        // Color based on centrality value
+        const intensity = Math.floor(50 + (value / maxValue) * 200);
+        nodeElem.style.backgroundColor = `rgb(${intensity}, 100, 200)`;
+      });
+    }
+
+    // Initialize
+    createNetwork();
+  </script>
+</body>
+</html>
